@@ -395,7 +395,15 @@ public sealed class MergeEngine
             "-f", "ffmetadata", "-i", meta,
             "-map", "0:v", "-map", "0:a?", "-map_metadata", "1", "-map_chapters", "1",
             "-c", "copy",
+            // Always state the frame rate: ffmpeg 9 reports 60000 fps for raw DV files. Without this, AVI files get a
+            // 1/600 s time base padded with empty frames, and MOV output fails.
+            "-r:v", first.IsPal ? "25" : "30000/1001",
         };
+        if (format == OutputFormat.Mov)
+        {
+            // ffmpeg's automatic movie time scale can be so fine that the chapter times of long files do not fit in 32 bits
+            args.AddRange(["-movie_timescale", "60000"]);
+        }
 
         // Container-level metadata from the DV stream (the DIF frames themselves keep all of their original packs)
         var firstRdt = groups.SelectMany(g => g.Result!.Frames).Select(f => f.Rdt).FirstOrDefault(r => r != 0);
